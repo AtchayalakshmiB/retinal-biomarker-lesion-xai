@@ -1,0 +1,221 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{stfloats}
+\usepackage{placeins}
+\usepackage{hyperref}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{Explainable Multi-Disease Retinal Fundus Analyzer: Integrating Asymmetric Deep Learning, Vascular Biomarkers, and Micro-Lesion Staging}
+
+\author{\IEEEauthorblockN{1\textsuperscript{st} Atchaya Lakshmi B}
+\IEEEauthorblockA{\textit{Student, Dept. of M.Tech CSE} \\
+\textit{Sri Krishna College of Engineering} \\
+\textit{and Technology}, Coimbatore, India \\
+atchayalakshmi985@gmail.com}
+\and
+\IEEEauthorblockN{2\textsuperscript{nd} Dr. Emmanuel Joy}
+\IEEEauthorblockA{\textit{Associate Professor, Dept. of M.Tech CSE} \\
+\textit{Sri Krishna College of Engineering} \\
+\textit{and Technology}, Coimbatore, India \\
+emmanueljoy@skcet.ac.in}
+}
+
+\maketitle
+
+\begin{abstract}
+Retinal fundus photography forms part of routine screening for Diabetic Retinopathy (DR), Age-Related Macular Degeneration (ARMD), and Glaucoma. Automated screening models face three challenges in practice: (i) highly unbalanced multi-label classes corresponding to rarer pathologies, (ii) post-hoc model outputs that are difficult for a clinician to inspect, and (iii) lack of direct anatomical biomarker outputs. We develop an Explainable Multi-Disease Retinal Fundus Analyzer combining a deep multi-label network and traditional (non-learned) biomarker extraction at the vessel and micro-lesion level. Using the Retinal Fundus Multi-Disease Image Dataset (RFMiD) and training an EfficientNet-B0 with Asymmetric Loss (ASL), grouping the 45 fine-grained labels into 6 macro groups results in macro-average AUROC: 0.9143, AUPRC: 0.7867, F1-score: 0.5822, and Sensitivity: 0.9469 on the 810-image holdout of the dataset, compared with AUROC: 0.7102, AUPRC: 0.1643, F1-score: 0.0989, and Sensitivity: 0.2371 before grouping. The analyzer provides Grad-CAM class activation heatmaps, similar examples from the training set in 1280 dimensions, and a variety of biomarkers (vessel density, tortuosity, box-counting fractal dimension, Zone-B annulus biomarkers, and vertical Cup-to-Disc Ratio) for micro-lesional and vascular ROIs. On a test set of 40 images, vessel density was $7.02 \pm 0.87\%$ and $8.29 \pm 0.75\%$, vessel tortuosity $1.0821 \pm 0.0334$ and $1.0605 \pm 0.0239$, and box-counting fractal dimension $1.3489 \pm 0.0286$ and $1.3786 \pm 0.0260$ in DR and non-DR images respectively; processing time per image was 2.37\,s on a CPU. The complete pipeline has been deployed as a Streamlit interactive application including 3D `digital twin' visualizations and PDF report generation.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Diabetic retinopathy, explainable AI, fundus imaging, Grad-CAM, micro-lesion detection, multi-label classification, asymmetric loss, vascular biomarkers.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Detecting Diabetic Retinopathy (DR), Age-Related Macular Degeneration (ARMD), Retinal Vein Occlusion (RVO), and Glaucoma from color fundus images—and thereby preventing blindness—is carried out in the clinic using this modality. Grading these diseases has historically been performed by specially trained ophthalmologists, for example in a centralized reading center \cite{rfmid2021,gulshan2016development}.
+
+Historically, efforts to automate the detection and classification of retinal diseases from fundus photographs have concentrated on individual diseases, typically DR, using datasets such as EyePACS and Messidor \cite{gulshan2016development,decenciere2014feedback}. Fundus-based screening in primary care and rural settings rarely focuses on a single condition alone, as individual eyes may present multiple pathological findings—for example, diabetic retinopathy and macular edema (ME), diabetic retinopathy and drusen, or diabetic retinopathy and optic disc cupping. Accordingly, in RFMiD \cite{rfmid2021}, there are 45 class labels in total, with some classes being very rare (occurring in less than 1\% of all images). If one simply applies binary cross-entropy loss, the network will learn to predict the negative class, thereby achieving high accuracy with low precision and recall.
+
+Clinicians therefore seek visual signs of anatomical features instead of having to rely on probabilities alone. These features include capillary dropout, vessel tortuosity, cupping of the optic disc (vCDR), and focal DR pathologies—namely microaneurysms (MAs), hemorrhages (HEs), hard exudates (EXs), and cotton wool spots (CWS) \cite{wilkinson2003proposed}.
+
+To address these requirements, we developed an \textbf{Explainable Multi-Disease Retinal Fundus Analyzer} comprising two engines:
+\begin{enumerate}
+    \item \textbf{Clinically-Grounded Multi-Label Classification with ASL:} Applying a clinically-aimed 6-class grouping to a standard 45-class baseline, we show using ASL \cite{ridnik2021asymmetric} on EfficientNet-B0 \cite{tan2019efficientnet} that macro AUROC improves from 0.7102 to 0.9143 and sensitivity from 23.71\% to 94.69\%.
+    \item \textbf{Quantitative Vascular and Disc Biomarkers:} Using multiscale Frangi vesselness filtering \cite{frangi1998multiscale}, skeletonization, and optic disc localization, we compute vessel density, centerline tortuosity, box-counting fractal dimension, standardized Zone-B annulus metrics, and vCDR.
+    \item \textbf{Multi-Spectral Micro-Lesion Counting and ICDR Staging:} We identify MAs, HEs, EXs, and CWS in four retinal quadrants centered on the optic disc to allocate International Clinical Diabetic Retinopathy (ICDR) grades \cite{wilkinson2003proposed}.
+    \item \textbf{End-to-End Clinical Decision Support:} The analytic pipeline described above has been packaged in a single interactive web application (using Streamlit) that includes Grad-CAM \cite{selvaraju2017grad} maps, 1280-D cosine similarity case retrieval, an interactive 3D digital twin, and automated PDF report generation.
+\end{enumerate}
+
+\section{Related Work}
+
+\subsection{Multi-Label Retinal Disease Screening}
+Deep CNNs have matched experts in screening for DR \cite{gulshan2016development,ting2017development} for single pathologies. Following the publication of RFMiD \cite{rfmid2021}, multi-pathology classification has become an active area of research. Although, as Rodriguez et al.\ \cite{rodriguez2022multi} observe, models pretrained on large-scale datasets (e.g., ResNet and EfficientNet \cite{tan2019efficientnet}) exhibit powerful feature extraction capabilities, it is difficult to train 45-way classifiers without encountering very sparse target vectors, motivating the use of groupings of clinical classes.
+
+\subsection{Class Imbalance and Asymmetric Loss}
+On imbalanced datasets, weighted binary cross-entropy and focal loss \cite{lin2017focal} have seen widespread use. Ridnik et al.\ \cite{ridnik2021asymmetric} propose asymmetric loss (ASL), which has separate focusing ($\gamma_+, \gamma_-$) parameters for positive and negative classes and a clipping mechanism on negative-class probabilities to allow the loss to focus on rare positive examples. ASL is therefore well suited to medical multi-label datasets such as chest radiographs and retinal images, where the number of negative classes may greatly exceed the number of positive classes.
+
+\subsection{Explainability, Biomarkers, and Lesion Analysis}
+Saliency methods (e.g., Grad-CAM \cite{selvaraju2017grad}) allow identification of image regions that affect CNN logit outputs, and segmenters (e.g., MedSAM \cite{ma2024segment}) allow prompt-driven adjustment of segmentation boundaries. Yet image data must be processed to extract physical parameters; for retinal imaging these include enhanced contrast images (CLAHE \cite{zuiderveld1994contrast}), Frangi-filtered vesselness images \cite{frangi1998multiscale}, fractal dimension analysis \cite{liew2008retinal}, and a suite of parameters specific to retinal disease summarized in benchmarks including the IDRiD dataset \cite{porwal2018indian}. We integrate these approaches in a single workflow.
+
+\section{Methodology}
+
+\subsection{Dataset and Preprocessing}
+The primary dataset for development and testing is the RFMiD \cite{rfmid2021} challenge set consisting of 1,920 training images (376 DR-positive; 1,519 at-risk) and 640 test images (124 DR-positive; 506 at-risk), plus an 810-image grouping-based split.
+
+Fundus images are captured with a variety of devices, resulting in differences in image resolution, field of view, and illumination. Images are therefore normalized and cropped to a common region before being used in our analyses:
+\begin{enumerate}
+    \item \textbf{Circular Fundus Cropping:} The RGB image is converted to grayscale and a binary image is generated by thresholding at a value of $T=10$ (empirically determined); the largest contour is extracted and the image is cropped to a square region that tightly encloses the circular region of the fundus.
+    \item \textbf{Applying CLAHE in LAB-Space:} After conversion to CIE LAB, we apply CLAHE ($\text{clipLimit}=2.0$, tile size $8\times 8$) \cite{zuiderveld1994contrast} to the luminance component $L$, which enhances the contrast of capillaries and exudates without altering their red or yellow appearance.
+    \item \textbf{Resolution and Augmentation:} CNN inputs are resized to $224\times 224$ with ImageNet normalization. Training uses \texttt{RandomResizedCrop} (scale $0.75$--$1.0$, ratio $0.9$--$1.1$) to prevent border memorization, random flips ($p=0.5$), $\pm 15^\circ$ rotation, and slight color variation. Biomarker and lesion extraction are performed at $512\times 512$ pixels.
+\end{enumerate}
+
+\subsection{Multi-Label Classification with Asymmetric Loss}
+The classifier is based on an \textbf{EfficientNet-B0} \cite{tan2019efficientnet} network pretrained on ImageNet with the final fully connected layer replaced by a Dropout layer ($p=0.2$) and a $C$-class output layer. The Asymmetric Loss \cite{ridnik2021asymmetric} used to train the classifier is defined as follows, where $p = \sigma(z)$ is the predicted probability for the positive class and $y \in \{0, 1\}$ is the corresponding target:
+\begin{equation}
+\mathcal{L}_{\text{ASL}} = - y (1 - p)^{\gamma_+} \log(p) - (1 - y) p^{\gamma_-} \log\left(\min(1 - p + c, 1)\right)
+\end{equation}
+$\gamma_+$ was set to 0 so that missed positives incur the full gradient penalty; $\gamma_- = 4$ down-weights easy negatives, and we set the margin clipping parameter $c = 0.05$.
+
+Due to a high number of RFMiD labels (out of 45 total) having a small number of positive instances, precluding accurate calibration, we group them into the following 6 classes: \textit{Normal}, \textit{Vascular Retinopathy} (DR, BRVO, CRVO, HR), \textit{Macular Disease} (ARMD, MH, ERM, CSR), \textit{Optic Pathology} (ODC, ODP, ODE, AION), \textit{Structural Degeneration} (e.g., MYA, TSLN, RP), and \textit{Other Anomalies}.
+
+\subsection{Explainable AI and Case-Based Retrieval}
+To visualize what spatial decisions lead to predictions, we employ Grad-CAM \cite{selvaraju2017grad} to generate class activation maps by taking the gradients of the prediction score with respect to the last convolutions (\texttt{backbone.features[-1]}) of EfficientNet-B0, resulting in a feature importance heatmap that is normalized and superimposed on the enhanced fundus image. At the same time, global average pooling of the last feature map produces a 1280-dimensional vector $\mathbf{f} \in \mathbb{R}^{1280}$ which we use for cosine-similarity retrieval on the precomputed embeddings from training samples:
+\begin{equation}
+\text{sim}(\mathbf{f}_q, \mathbf{f}_i) = \frac{\mathbf{f}_q \cdot \mathbf{f}_i}{\|\mathbf{f}_q\|_2 \|\mathbf{f}_i\|_2}
+\end{equation}
+and return the top-$k$ most similar samples from the training set, together with their true class labels.
+
+\subsection{Quantitative Vascular and Optic Disc Biomarkers}
+For a single fundus image of size $512\times 512$, the biomarker module computes the following five biomarkers:
+\begin{itemize}
+    \item \textbf{Multiscale Vessel Segmentation:} After applying CLAHE ($\text{clipLimit}=2.0$, $8\times 8$ tiles) and normalization to $[0, 1]$ to the green channel, multiscale Frangi vesselness \cite{frangi1998multiscale} is applied at scales $\sigma \in \{1, 2, 3\}$ with \texttt{black\_ridges=True}. To reduce rim artifacts, the FOV mask ($T=15$) is eroded with an elliptical $45\times 45$ kernel, and only the top 12\% (88th percentile) of vesselness values are kept. Connected components with area $< 20$ pixels are discarded.
+    \item \textbf{Vessel Density and Tortuosity:} \textit{Vessel Density} is the proportion of pixels belonging to the segmented vessels in the ROI defined by the retinal mask. From the skeleton of the segmented vessels, \textit{Tortuosity} is computed as the ratio of arc length to chord length for each segment of the skeleton \cite{grisan2008novel}.
+    \item \textbf{Fractal Dimension:} The box-counting fractal dimension \cite{liew2008retinal} of the vessel skeleton is calculated as a measure of the microvascular branching pattern.
+    \item \textbf{Optic Disc, Zone-B, and vCDR:} The bright-region detector provides an estimation of the optic disc center $(c_x, c_y)$ and its radius $r$. Zone-B (the area between $1.0r$ and $2.2r$ from the disc center, i.e., the peripapillary region outside the disc) and the vertical CDR and rim area ratio are derived \cite{jonas1999ophthalmoscopic}.
+\end{itemize}
+
+\subsection{Multi-Spectral Micro-Lesion Detection and ICDR Staging}
+To isolate focal DR lesions, we mask out (i) an eroded FOV border, (ii) the optic disc halo ($1.4r$), and (iii) dilated primary vessels ($4\times 4$ kernel). For lesion extraction, we use green-channel background subtraction ($\text{GaussianBlur}_{35\times 35}$) and CLAHE green morphology:
+\begin{itemize}
+    \item \textbf{Bright Lesions:} In the area of positive morphological top-hat filter response with a $15\times 15$ filter ($>35$), pixels with positive green-channel contrast ($\Delta G > 22$) and yellow color ($(R+G)/2 - B > 38$ with $R>90, G>80$) are selected. They are then separated into EX and CWS by their area (between $6$ and $1400$ pixels) and the mean value in the blue channel ($>75$).
+    \item \textbf{Dark Lesions:} Pixels exhibiting negative green contrast ($\Delta G < -15$), red color dominance ($R - G > 18$ and $R>55$), and $9\times 9$ black-hat morphological response ($>18$) are retained after filtering by area, circularity ($\ge 0.35$), and aspect ratio ($0.55$--$1.8$), into MA (area $\le 40$\,px) and HE (area $> 10$\,px).
+\end{itemize}
+Optionally, the lesions detected may be refined with MedSAM \cite{ma2024segment} bounding-box prompts, and the totaled counts of lesions per each of the four quadrants defined about the optic disc (Superior-Temporal, Superior-Nasal, Inferior-Temporal, Inferior-Nasal) are used to estimate the ICDR stage \cite{wilkinson2003proposed} (\textit{No Apparent DR} to \textit{Severe NPDR}).
+
+\subsection{Clinical Decision Support Dashboard}
+These functionalities are wrapped in a Streamlit app which can output side-by-side lesion maps, quadrant counts, a 3D retinal digital twin, and reports in PDF using ReportLab.
+
+\section{Experimental Results and Discussion}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig1_performance_comparison.png}
+\caption{(a) Comparison between 45-class baseline and 6-class grouped model ($n=810$) macro-averaged performance. (b) Grouped model AUROC and AUPRC per class.}
+\label{fig:perf}
+\end{figure*}
+
+\subsection{Multi-Label Classification Performance}
+For the 6-class grouped model, we analyze the results obtained at a threshold $\tau = 0.40$ (Table~\ref{tab:overall_perf}) and compute the macro-average of all classes on the 810 images in the evaluation set. It should be noted that while the 45-class baseline achieves a higher accuracy in absolute terms (0.7743 against 0.7074), this is because many classes are sparse and negative classes abound. Metrics that are less sensitive to imbalance all increase for the grouped classes. For instance, \textbf{AUROC is improved by +0.2041} ($0.7102 \rightarrow 0.9143$), \textbf{AUPRC by +0.6224} ($0.1643 \rightarrow 0.7867$), \textbf{F1-Score by +0.4833} ($0.0989 \rightarrow 0.5822$), and \textbf{Sensitivity by +0.7098} ($0.2371 \rightarrow 0.9469$). For a screening setting, sensitivity is the metric that should be prioritized over specificity, as the cost of false negatives in screening would mean irreversible vision loss for the patient.
+
+\begin{table}[!htbp]
+\centering
+\caption{Macro-Averaged Performance Comparison ($n = 810$ Test Images)}
+\label{tab:overall_perf}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Metric} & \textbf{Baseline (45 Cls)} & \textbf{Grouped (6 Cls)} & \textbf{Gain} \\ \midrule
+Accuracy & \textbf{0.7743} & 0.7074 & $-0.0669$ \\
+Precision & 0.0881 & \textbf{0.4266} & $+0.3385$ \\
+F1-Score & 0.0989 & \textbf{0.5822} & $+0.4833$ \\
+Sensitivity (Recall) & 0.2371 & \textbf{0.9469} & $+0.7098$ \\
+Specificity & \textbf{0.7819} & 0.6443 & $-0.1376$ \\
+AUROC & 0.7102 & \textbf{0.9143} & $+0.2041$ \\
+AUPRC & 0.1643 & \textbf{0.7867} & $+0.6224$ \\ \bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:per_class} summarizes the per-class performance of the grouped model. \textit{Normal} and \textit{Vascular Retinopathy} achieve AUROCs of 0.9779 and 0.9680, while \textit{Structural Degeneration} reaches 0.9411. \textit{Optic Neuropathy} and \textit{Other Anomalies} show lower AUPRC (0.6797 and 0.5762) due to higher intra-class visual heterogeneity. Fig.~\ref{fig:perf} summarizes both macro-level gains and per-class discrimination.
+
+\begin{table}[!htbp]
+\centering
+\caption{Per-Class Performance of the Grouped Model ($\tau = 0.40$, $n = 810$)}
+\label{tab:per_class}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Clinical Group} & \textbf{Pos.} & \textbf{F1} & \textbf{Sens.} & \textbf{Spec.} & \textbf{AUROC} & \textbf{AUPRC} \\ \midrule
+Normal & 186 & 0.6827 & 0.9892 & 0.7292 & 0.9779 & 0.9200 \\
+Vascular Retinopathy & 198 & 0.7111 & 0.9697 & 0.7549 & 0.9680 & 0.9251 \\
+Macular Pathology & 180 & 0.5525 & 0.9500 & 0.5746 & 0.9064 & 0.7886 \\
+Optic Neuropathy & 153 & 0.4455 & 0.8954 & 0.5053 & 0.8462 & 0.6797 \\
+Structural Degeneration & 126 & 0.6270 & 0.9206 & 0.8129 & 0.9411 & 0.8305 \\
+Other Anomalies & 160 & 0.4744 & 0.9563 & 0.4892 & 0.8460 & 0.5762 \\ \bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig2_pipeline_showcase.png}
+\caption{Example of the image-level pipeline operating on RFMiD image \texttt{ID 114}: (a) cropped image, (b) LAB-CLAHE image, (c) Frangi vessels with Zone-B annulus, and (d) multi-spectral micro-lesion overlay (28 detected lesions: 1 MA, 2 HEs, 25 EXs).}
+\label{fig:pipeline}
+\end{figure*}
+
+\subsection{Cohort Biomarker and Micro-Lesion Evaluation}
+Tests of this pipeline were run on a subset of the RFMiD data, namely on 20 DR-positive (\texttt{DR=1}) and 20 normal (\texttt{Disease\_Risk=0}) images from \texttt{RFMiD\_Testing\_Labels.csv}. As reported in Table~\ref{tab:biomarkers}, DR-positive eyes demonstrated lower mean vessel density ($7.02 \pm 0.87\%$ vs.\ $8.29 \pm 0.75\%$), lower fractal dimension ($1.3489 \pm 0.0286$ vs.\ $1.3786 \pm 0.0260$), and higher tortuosity ($1.0821 \pm 0.0334$ vs.\ $1.0605 \pm 0.0239$). These variations are expected considering diabetic retinal microvascular disease leads to reduced capillary perfusion (resulting in lower vessel density and branch order) and increased vessel tortuosity \cite{liew2008retinal,grisan2008novel} in ischemic areas. On the other hand, vCDR was found to be similar in eyes with and without DR ($0.566 \pm 0.069$ vs.\ $0.584 \pm 0.080$), as vCDR mostly reflects glaucomatous changes rather than DR. The average end-to-end CPU time per image was 2.37\,s.
+
+\begin{table}[!htbp]
+\centering
+\caption{Quantitative Biomarker Comparison on Test Cohort ($n=40$)}
+\label{tab:biomarkers}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Biomarker} & \textbf{DR=1 ($n=20$)} & \textbf{Normal ($n=20$)} \\ \midrule
+Vessel Density (\%) & $7.02 \pm 0.87$ & $8.29 \pm 0.75$ \\
+Vessel Tortuosity & $1.0821 \pm 0.0334$ & $1.0605 \pm 0.0239$ \\
+Fractal Dimension & $1.3489 \pm 0.0286$ & $1.3786 \pm 0.0260$ \\
+vCDR & $0.566 \pm 0.069$ & $0.584 \pm 0.080$ \\
+Avg. Time / Image (s) & $2.36$ & $2.38$ \\ \bottomrule
+\end{tabular}%
+}
+\end{table}
+
+Fig.~\ref{fig:pipeline} depicts the full pipeline applied to \texttt{ID 114} (\texttt{DR=1}) from the RFMiD test set, which contained 28 lesions (1 MA, 2 HEs, 25 EXs), categorized and staged as \textit{Moderate NPDR with Macular Exudation}. On the entire set of 124 DR-positive test images, a notable compromise between detection sensitivity and false positive rates was apparent: the fixed green-channel contrast gates ($\Delta G < -15$ and $\Delta G > 22$), optimized for high-confidence bright hard exudates (able to detect 77 exudates on \texttt{ID 265} alone), had relatively low sensitivity for detecting faint dark lesions (MAs and HEs) in low-contrast scans. An important next step is therefore to replace the fixed intensity gates with local adaptive contrast normalization.
+
+\section{Conclusion and Future Work}
+We proposed an Explainable Multi-Disease Retinal Fundus Analyzer integrating Asymmetric-Loss EfficientNet-B0 classification, Grad-CAM explainability, 1280-D case retrieval, quantitative vascular biomarkers, and micro-lesion ICDR staging. Clustering the 45 RFMiD labels into 6 groups improved macro AUROC to 0.9143 and sensitivity to 94.69\%, and tests on the cohort demonstrated the capability to discern vascular differences between DR and normal retinas in 2.37\,s per image on CPU. We plan to develop adaptive local thresholding for better MA/hemorrhage recall and validate externally on multi-center datasets like IDRiD and Messidor.
+
+\FloatBarrier
+\begin{thebibliography}{00}
+\bibitem{rfmid2021} S. Pachade, P. Porwal, D. Thulkar, M. Kokare, G. Deshmukh, V. Sahasrabuddhe, L. Giancardo, G. Quellec, and F. M\'{e}riaudeau, ``Retinal Fundus Multi-Disease Image Dataset (RFMiD): A Dataset for Multi-Disease Detection Research,'' \textit{Data}, vol. 6, no. 2, p. 14, 2021.
+\bibitem{gulshan2016development} V. Gulshan, L. Peng, M. Coram, M. C. Stumpe, D. Wu, A. Narayanaswamy, S. Venugopalan, K. Widner, T. Madams, J. Cuadros, \textit{et al.}, ``Development and Validation of a Deep Learning Algorithm for Detection of Diabetic Retinopathy in Retinal Fundus Photographs,'' \textit{JAMA}, vol. 316, no. 22, pp. 2402--2410, 2016.
+\bibitem{decenciere2014feedback} E. Decenci\`{e}re, X. Zhang, G. Cazuguel, B. La\"{y}, B. Cochener, C. Trone, P. Gain, R. Ordonez, P. Massin, A. Erginay, \textit{et al.}, ``Feedback on a Publicly Distributed Image Database: The Messidor Database,'' \textit{Image Anal. Stereol.}, vol. 33, no. 3, pp. 231--234, 2014.
+\bibitem{ting2017development} D. S. W. Ting, C. Y.-L. Cheung, G. Lim, G. S. W. Tan, N. D. Quang, A. Gan, H. Hamzah, R. Garcia-Franco, I. Y. San Yeo, S. Y. Lee, \textit{et al.}, ``Development and Validation of a Deep Learning System for Diabetic Retinopathy and Related Eye Diseases Using Retinal Images From Multiethnic Populations With Diabetes,'' \textit{JAMA}, vol. 318, no. 22, pp. 2211--2223, 2017.
+\bibitem{rodriguez2022multi} M. A. Rodr\'{i}guez, H. AlMarzouqi, and P. Liatsis, ``Multi-Label Retinal Disease Classification Using Transformers,'' \textit{IEEE J. Biomed. Health Inform.}, vol. 27, no. 6, pp. 2739--2750, 2023.
+\bibitem{tan2019efficientnet} M. Tan and Q. V. Le, ``EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks,'' in \textit{Proc. Int. Conf. Mach. Learn. (ICML)}, 2019, pp. 6105--6114.
+\bibitem{lin2017focal} T.-Y. Lin, P. Goyal, R. Girshick, K. He, and P. Doll\'{a}r, ``Focal Loss for Dense Object Detection,'' in \textit{Proc. IEEE Int. Conf. Comput. Vis. (ICCV)}, 2017, pp. 2980--2988.
+\bibitem{ridnik2021asymmetric} T. Ridnik, E. Ben-Baruch, N. Zamir, A. Noy, I. Friedman, M. Protter, and L. Zelnik-Manor, ``Asymmetric Loss for Multi-Label Classification,'' in \textit{Proc. IEEE/CVF Int. Conf. Comput. Vis. (ICCV)}, 2021, pp. 82--91.
+\bibitem{selvaraju2017grad} R. R. Selvaraju, M. Cogswell, A. Das, R. Vedantam, D. Parikh, and D. Batra, ``Grad-CAM: Visual Explanations from Deep Networks via Gradient-Based Localization,'' in \textit{Proc. IEEE Int. Conf. Comput. Vis. (ICCV)}, 2017, pp. 618--626.
+\bibitem{ma2024segment} J. Ma, Y. He, F. Li, L. Han, C. You, and B. Wang, ``Segment Anything in Medical Images,'' \textit{Nat. Commun.}, vol. 15, no. 1, p. 654, 2024.
+\bibitem{zuiderveld1994contrast} K. Zuiderveld, ``Contrast Limited Adaptive Histogram Equalization,'' in \textit{Graphics Gems IV}, Academic Press, 1994, pp. 474--485.
+\bibitem{frangi1998multiscale} A. F. Frangi, W. J. Niessen, K. L. Vincken, and M. A. Viergever, ``Multiscale Vessel Enhancement Filtering,'' in \textit{Proc. Med. Image Comput. Comput.-Assist. Interv. (MICCAI)}, 1998, pp. 130--137.
+\bibitem{grisan2008novel} E. Grisan, M. Foracchia, and A. Ruggeri, ``A Novel Method for the Automatic Grading of Retinal Vessel Tortuosity,'' \textit{IEEE Trans. Med. Imaging}, vol. 27, no. 3, pp. 310--319, 2008.
+\bibitem{liew2008retinal} G. Liew, J. J. Wang, P. Mitchell, and T. Y. Wong, ``Retinal Vascular Imaging: A New Tool in Microvascular Disease Research,'' \textit{Circ. Cardiovasc. Imaging}, vol. 1, no. 2, pp. 156--161, 2008.
+\bibitem{jonas1999ophthalmoscopic} J. B. Jonas, W. M. Budde, and S. Panda-Jonas, ``Ophthalmoscopic Evaluation of the Optic Nerve Head,'' \textit{Surv. Ophthalmol.}, vol. 43, no. 4, pp. 293--320, 1999.
+\bibitem{porwal2018indian} P. Porwal, S. Pachade, R. Kamble, M. Kokare, G. Deshmukh, V. Sahasrabuddhe, and F. M\'{e}riaudeau, ``Indian Diabetic Retinopathy Image Dataset (IDRiD): A Database for Diabetic Retinopathy Screening Research,'' \textit{Data}, vol. 3, no. 3, p. 25, 2018.
+\bibitem{wilkinson2003proposed} C. P. Wilkinson, F. L. Ferris III, R. E. Klein, P. P. Lee, C. D. Agardh, M. Davis, D. Dills, A. Kampik, R. Pararajasegaram, and J. T. Verdaguer, ``Proposed International Clinical Diabetic Retinopathy and Diabetic Macular Edema Disease Severity Scales,'' \textit{Ophthalmology}, vol. 110, no. 9, pp. 1677--1682, 2003.
+\end{thebibliography}
+
+\end{document}

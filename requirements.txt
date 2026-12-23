@@ -1,0 +1,16 @@
+# Deep Learning and Computer Vision
+torch>=2.0.0
+torchvision>=0.15.0
+opencv-python-headless>=4.7.0.72
+scikit-image>=0.21.0
+scipy>=1.10.1
+pandas>=2.0.0
+numpy>=1.24.0
+
+# Dashboard and Report Generation
+streamlit>=1.22.0
+reportlab>=4.0.0
+matplotlib>=3.7.1
+seaborn>=0.12.2
+scikit-learn>=1.2.2
+pillow>=9.5.0
